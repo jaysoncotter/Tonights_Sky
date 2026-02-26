@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tonight's Sky</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #e8cc7a;
+    --deep: #05070f;
+    --card-bg: #0b0f1f;
+    --card-border: rgba(201,168,76,0.3);
+    --text: #d4cfc4;
+    --dim: #7a7568;
+    --accent-blue: #4a90d9;
+    --accent-teal: #2dd4bf;
+  }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Crimson Text', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 60%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 40% 30%, rgba(255,255,255,0.9) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 75%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 20%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 85% 50%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 85%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 92% 10%, rgba(255,255,255,0.9) 0%, transparent 100%),
+      radial-gradient(1px 1px at 33% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 45%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 78% 80%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5% 45%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 48% 8%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 95% 70%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 38%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 67% 92%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 3% 72%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 82% 35%, rgba(255,255,255,0.7) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 3rem 1rem 0;
+  }
+
+  .site-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-shadow: 0 0 40px rgba(201,168,76,0.4);
+    margin-bottom: 0.3rem;
+  }
+
+  .site-subtitle {
+    font-style: italic;
+    color: var(--dim);
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+  }
+
+  .date-line {
+    margin-top: 0.6rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ── Section Tabs ── */
+  .tabs {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin: 2rem auto 0;
+    max-width: 540px;
+    padding: 0 1rem;
+  }
+
+  .tab {
+    flex: 1;
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+    background: transparent;
+    border: 1px solid var(--card-border);
+    padding: 0.8rem 0.5rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+  }
+
+  .tab:first-child { border-right: none; }
+
+  .tab.active {
+    color: var(--gold);
+    background: rgba(201,168,76,0.08);
+    border-color: var(--gold);
+  }
+
+  .tab:hover:not(.active) {
+    color: var(--text);
+    background: rgba(255,255,255,0.03);
+  }
+
+  /* ── Loading ── */
+  #status {
+    text-align: center;
+    padding: 4rem 1rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .spinner {
+    width: 48px; height: 48px;
+    border: 2px solid var(--card-border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.5rem;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-text { font-style: italic; color: var(--dim); font-size: 1.1rem; }
+
+  /* ── Deck wrapper ── */
+  .section {
+    position: relative;
+    z-index: 1;
+    padding: 1.5rem 1rem 4rem;
+    max-width: 540px;
+    margin: 0 auto;
+    display: none;
+  }
+
+  .section.active { display: block; }
+
+  /* ── Nav ── */
+  .deck-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .nav-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    background: transparent;
+    border: 1px solid var(--card-border);
+    padding: 0.6rem 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    background: rgba(201,168,76,0.1);
+    border-color: var(--gold);
+  }
+
+  .nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+  .counter {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Card ── */
+  .card-scene {
+    width: 100%;
+    perspective: 1200px;
+    user-select: none;
+  }
+
+  .card {
+    width: 100%;
+    min-height: 600px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  /* Make card wrapper match the taller of front/back */
+  .card-wrapper {
+    position: relative;
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    min-height: 600px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .card-back-face {
+    transform: rotateY(180deg);
+    padding: 2.2rem 2rem;
+    justify-content: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    max-height: 600px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .card-back-face * {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  /* Front image */
+  .card-image {
+    width: 100%; height: 260px;
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .card-image-placeholder {
+    width: 100%; height: 260px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5rem;
+    background: radial-gradient(ellipse at center, #111827 0%, #05070f 100%);
+  }
+
+  .card-front-content {
+    padding: 1.6rem 1.8rem 1.8rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.15rem, 3.5vw, 1.5rem);
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+    margin-bottom: 0.7rem;
+  }
+
+  .card-teaser {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .flip-hint {
+    margin-top: 1rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    color: var(--dim);
+    text-align: right;
+  }
+
+  /* Trivia front — question style */
+  .trivia-front .card-image-placeholder {
+    background: radial-gradient(ellipse at 30% 40%, #0d1f3c 0%, #05070f 100%);
+  }
+
+  .question-box {
+    padding: 2rem 2rem 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .question-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.25em;
+    color: var(--accent-teal);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .question-text {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.05rem, 3vw, 1.35rem);
+    color: #fff;
+    line-height: 1.45;
+    flex: 1;
+  }
+
+  /* Card back */
+  .back-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .back-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.25rem;
+    color: #fff;
+    margin-bottom: 1rem;
+    line-height: 1.3;
+  }
+
+  .back-body {
+    font-size: 1.05rem;
+    line-height: 1.75;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .back-body p + p { margin-top: 0.9rem; }
+
+  .back-answer {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--accent-teal);
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    border-left: 2px solid var(--accent-teal);
+    background: rgba(45,212,191,0.06);
+  }
+
+  .back-meta {
+    margin-top: 1.2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--card-border);
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+  }
+
+  /* Dots */
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 1.3rem;
+    flex-wrap: wrap;
+  }
+
+  .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--card-border);
+    transition: background 0.3s;
+  }
+
+  .dot.active { background: var(--gold); }
+
+  /* Shuffle btn for trivia */
+  .shuffle-btn {
+    display: block;
+    margin: 1rem auto 0;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--dim);
+    background: transparent;
+    border: 1px solid var(--card-border);
+    padding: 0.5rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .shuffle-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 1.5rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    border-top: 1px solid var(--card-border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="site-title">Tonight's Sky</div>
+  <div class="site-subtitle">what waits above the clouds</div>
+  <div class="date-line" id="dateDisplay"></div>
+</header>
+
+<div class="tabs" id="tabs" style="display:none">
+  <button class="tab active" onclick="switchTab('live')">🔭 Live Sky Events</button>
+  <button class="tab" onclick="switchTab('trivia')">🌌 Space Facts &amp; Trivia</button>
+</div>
+
+<div id="status">
+  <div class="spinner"></div>
+  <div class="status-text">Consulting the cosmos…</div>
+</div>
+
+<!-- LIVE SKY SECTION -->
+<div class="section" id="liveSection">
+  <div class="deck-nav">
+    <button class="nav-btn" id="livePrev" onclick="navigate('live',-1)">← PREV</button>
+    <div class="counter" id="liveCounter">1 of 1</div>
+    <button class="nav-btn" id="liveNext" onclick="navigate('live',1)">NEXT →</button>
+  </div>
+  <div class="card-scene">
+    <div class="card" id="liveCard" onclick="flipCard('live')">
+      <div class="card-face" id="liveFront"></div>
+      <div class="card-face card-back-face" id="liveBack"></div>
+    </div>
+  </div>
+  <div class="dots" id="liveDots"></div>
+</div>
+
+<!-- TRIVIA SECTION -->
+<div class="section" id="triviaSection">
+  <div class="deck-nav">
+    <button class="nav-btn" id="triviaPrev" onclick="navigate('trivia',-1)">← PREV</button>
+    <div class="counter" id="triviaCounter">1 of 1</div>
+    <button class="nav-btn" id="triviaNext" onclick="navigate('trivia',1)">NEXT →</button>
+  </div>
+  <div class="card-scene">
+    <div class="card" id="triviaCard" onclick="flipCard('trivia')">
+      <div class="card-face trivia-front" id="triviaFront"></div>
+      <div class="card-face card-back-face" id="triviaBack"></div>
+    </div>
+  </div>
+  <div class="dots" id="triviaDots"></div>
+  <button class="shuffle-btn" onclick="shuffleTrivia()">⇌ SHUFFLE DECK</button>
+</div>
+
+<footer>Live data: NASA APOD & NEO APIs · Trivia deck: 60 cards · Tap any card to flip</footer>
+
+<script>
+const NASA_KEY = 'kcO0iEozubl47lUogviDdL1xIULMtbbP6mjYJQJE';
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  live: { cards: [], current: 0, flipped: false },
+  trivia: { cards: [], current: 0, flipped: false },
+};
+
+let activeTab = 'live';
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0&&tab==='live')||(i===1&&tab==='trivia'));
+  });
+  document.getElementById('liveSection').classList.toggle('active', tab==='live');
+  document.getElementById('triviaSection').classList.toggle('active', tab==='trivia');
+}
+
+// ═══════════════════════════════════════════════════════
+// CARD RENDERING
+// ═══════════════════════════════════════════════════════
+function getMediaHTML(c, altText) {
+  if (c.youtube) {
+    return `<div class="card-image" style="position:relative;padding:0;overflow:hidden;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem">
+      <img src="https://img.youtube.com/vi/${c.youtube}/hqdefault.jpg"
+           style="width:100%;height:100%;object-fit:cover;position:absolute;top:0;left:0;opacity:0.6"
+           onerror="this.style.display='none'">
+      <div style="position:relative;z-index:1;text-align:center;padding:1rem">
+        <div style="font-size:3rem;margin-bottom:0.5rem">▶️</div>
+        <a href="https://www.youtube.com/watch?v=${c.youtube}" target="_blank"
+           style="display:inline-block;background:var(--gold);color:#000;font-weight:700;padding:0.6rem 1.2rem;border-radius:6px;text-decoration:none;font-size:0.9rem;letter-spacing:0.05em">
+          Watch on YouTube
+        </a>
+      </div>
+    </div>`;
+  } else if (c.video) {
+    const ismov = c.video.endsWith('.mov');
+    const mimeType = ismov ? 'video/quicktime' : 'video/mp4';
+    return `<video class="card-image" controls playsinline id="vid_${Math.random().toString(36).slice(2)}"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <source src="${c.video}" type="${mimeType}"
+                onerror="this.parentElement.style.display='none';this.parentElement.nextElementSibling.style.display='flex'">
+            </video>
+            <div class="card-image-placeholder" style="display:none">${c.emoji}</div>`;
+  } else if (c.image) {
+    return `<img class="card-image" src="${c.image}" alt="${altText}"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <div class="card-image-placeholder" style="display:none">${c.emoji}</div>`;
+  } else {
+    return `<div class="card-image-placeholder">${c.emoji}</div>`;
+  }
+}
+
+function renderCard(deck) {
+  const s = state[deck];
+  if (!s.cards.length) return;
+  const c = s.cards[s.current];
+  s.flipped = false;
+  document.getElementById(deck==='live'?'liveCard':'triviaCard').classList.remove('flipped');
+
+  if (deck === 'live') renderLiveCard(c);
+  else renderTriviaCard(c);
+
+  // Counter
+  document.getElementById(deck+'Counter').textContent = `${s.current+1} of ${s.cards.length}`;
+
+  // Dots (max 20 shown)
+  const dotsEl = document.getElementById(deck+'Dots');
+  const total = Math.min(s.cards.length, 20);
+  dotsEl.innerHTML = Array.from({length:total},(_,i)=>
+    `<div class="dot ${i===Math.floor(s.current*(total/s.cards.length))?'active':''}"></div>`
+  ).join('');
+
+  document.getElementById(deck+'Prev').disabled = s.current === 0;
+  document.getElementById(deck+'Next').disabled = s.current === s.cards.length-1;
+}
+
+function renderLiveCard(c) {
+  const front = document.getElementById('liveFront');
+  const back = document.getElementById('liveBack');
+
+  const imgHTML = getMediaHTML(c, c.title);
+
+  front.innerHTML = `
+    ${imgHTML}
+    <div class="card-front-content">
+      <div>
+        <div class="card-tag">${c.tag}</div>
+        <div class="card-title">${c.title}</div>
+        <div class="card-teaser">${c.teaser}</div>
+      </div>
+      <div class="flip-hint">tap to learn more →</div>
+    </div>`;
+
+  back.innerHTML = `
+    <div class="back-tag">${c.tag}</div>
+    <div class="back-title">${c.title}</div>
+    <div class="back-body">${c.detail}</div>
+    <div class="back-meta">${c.bestTime ? '⏱ ' + c.bestTime : ''}<br>← tap to flip back</div>`;
+}
+
+function renderTriviaCard(c) {
+  const front = document.getElementById('triviaFront');
+  const back = document.getElementById('triviaBack');
+
+  const imgHTML = getMediaHTML(c, c.question);
+
+  front.innerHTML = `
+    ${imgHTML}
+    <div class="question-box">
+      <div class="question-label">${c.tag} · Question</div>
+      <div class="question-text">${c.question}</div>
+      <div class="flip-hint">tap to reveal answer →</div>
+    </div>`;
+
+  back.innerHTML = `
+    <div class="back-tag">${c.tag} · Answer</div>
+    <div class="back-answer">${c.answer}</div>
+    <div class="back-body">${c.detail}</div>
+    <div class="back-meta">← tap to flip back</div>`;
+}
+
+function flipCard(deck) {
+  const s = state[deck];
+  s.flipped = !s.flipped;
+  document.getElementById(deck==='live'?'liveCard':'triviaCard').classList.toggle('flipped', s.flipped);
+}
+
+function navigate(deck, dir) {
+  const s = state[deck];
+  const next = s.current + dir;
+  if (next >= 0 && next < s.cards.length) {
+    s.current = next;
+    renderCard(deck);
+  }
+}
+
+function shuffleTrivia() {
+  const s = state.trivia;
+  for (let i = s.cards.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [s.cards[i],s.cards[j]] = [s.cards[j],s.cards[i]];
+  }
+  s.current = 0;
+  renderCard('trivia');
+}
+
+// Swipe
+function addSwipe(elId, deck) {
+  let tx = 0;
+  const el = document.getElementById(elId);
+  el.addEventListener('touchstart', e => { tx = e.changedTouches[0].screenX; }, {passive:true});
+  el.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].screenX - tx;
+    if (Math.abs(dx) > 50) navigate(deck, dx<0?1:-1);
+    else flipCard(deck);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// LIVE SKY DATA
+// ═══════════════════════════════════════════════════════
+function getMoonPhase(date) {
+  const known = new Date(2000, 0, 6);
+  const phase = (((date - known) / 86400000) % 29.53058867 + 29.53058867) % 29.53058867;
+  const phases = [
+    {max:1.85, name:'New Moon', emoji:'🌑', desc:'The Moon sits between Earth and Sun — invisible tonight, marking the start of a new lunar cycle.'},
+    {max:7.38, name:'Waxing Crescent', emoji:'🌒', desc:'A growing sliver of light on the Moon\'s right side each evening as it pulls away from the Sun.'},
+    {max:9.22, name:'First Quarter', emoji:'🌓', desc:'Exactly half the Moon is illuminated — one quarter through its 29.5-day journey around Earth.'},
+    {max:14.77, name:'Waxing Gibbous', emoji:'🌔', desc:'More than half lit and growing brighter each night. The Moon rises in afternoon, sets after midnight.'},
+    {max:16.61, name:'Full Moon', emoji:'🌕', desc:'Moon and Sun are opposite each other. Moonrise at sunset, moonset at dawn — up the whole night.'},
+    {max:22.15, name:'Waning Gibbous', emoji:'🌖', desc:'Past full — the lit face shrinks from the right. Rises after dark, lingers into the morning sky.'},
+    {max:24.0, name:'Last Quarter', emoji:'🌗', desc:'Half-lit again but now the left side glows. Rises near midnight, visible through the morning.'},
+    {max:29.53, name:'Waning Crescent', emoji:'🌘', desc:'A thinning crescent in the pre-dawn sky. The Moon nears the end of its cycle, soon to go new again.'},
+  ];
+  for (const p of phases) if (phase < p.max) return {...p, phase};
+  return phases[0];
+}
+
+function getPlanetCards(date) {
+  const m = date.getMonth()+1;
+  const cards = [];
+  const planets = [
+    {name:'Venus', emoji:'✨', tag:'EVENING STAR',
+     teaser:'The brightest natural object after the Moon. Impossible to miss — look west just after sunset.',
+     detail:'<p>Venus blazes in the western sky after sunset, reaching magnitude -4.5 at peak brightness — bright enough to cast faint shadows. Because Venus orbits inside Earth\'s path, it always stays near the horizon at dawn or dusk and shows phases like our Moon through a telescope.</p><p>Despite being called Earth\'s twin in size, Venus is the solar system\'s most hostile world: surface temperature 465°C, atmospheric pressure 90x Earth\'s, and clouds of sulfuric acid.</p>',
+     bestTime:'Just after sunset, western sky', visible: true},
+    {name:'Jupiter', emoji:'🪐', tag:'GAS GIANT',
+     teaser:'The solar system\'s largest planet glows a creamy white. Its four moons are visible in binoculars.',
+     detail:'<p>Jupiter is 318 times Earth\'s mass and has more than twice the mass of all other planets combined. Even in binoculars you can spot the four Galilean moons — Io, Europa, Ganymede, Callisto — as tiny dots that shift position each night.</p><p>A small telescope reveals cloud bands and the Great Red Spot, an anticyclone storm wider than Earth that has raged for at least 350 years. Jupiter also has a faint ring system and 95 known moons.</p>',
+     bestTime:'Evening, rising in the east', visible: m>=9||m<=4},
+    {name:'Saturn', emoji:'🪐', tag:'RINGED WONDER',
+     teaser:'Saturn\'s rings make it one of the most jaw-dropping sights in a small telescope.',
+     detail:'<p>Saturn\'s ring system spans 282,000 km but is only about 20 meters thick — if scaled to the width of a football field, the rings would be thinner than a piece of paper. The rings are made of ice chunks ranging from dust to house-sized boulders.</p><p>Saturn is also home to Titan, its largest moon, which has a thick nitrogen atmosphere and lakes of liquid methane — one of the few places in the solar system with stable surface liquids.</p>',
+     bestTime:'Evening to midnight, southern sky', visible: m>=7&&m<=12},
+    {name:'Mars', emoji:'🔴', tag:'RED PLANET',
+     teaser:'Mars glows with a distinctly reddish-orange tint that sets it apart from every other point of light.',
+     detail:'<p>Mars gets its color from iron oxide — rust — coating its surface. It has the largest volcano in the solar system: Olympus Mons stands 21 km high, nearly 3x Everest. Valles Marineris, a canyon system stretching 4,000 km, would span the entire continental United States.</p><p>At favorable oppositions you can see the polar ice caps and dark surface markings through a small telescope. Mars has two tiny moons, Phobos and Deimos, captured asteroids that orbit very close to the planet.</p>',
+     bestTime:'Late evening, rising in the east', visible: m>=11||m<=3},
+    {name:'Mercury', emoji:'🌑', tag:'INNER PLANET',
+     teaser:'The closest planet to the Sun and the hardest to spot — it never strays far from the horizon.',
+     detail:'<p>Mercury is the smallest planet and whips around the Sun every 88 days. Because it orbits so close to the Sun, it\'s only visible in twilight — low on the western horizon after sunset, or eastern horizon before sunrise.</p><p>Despite being closest to the Sun, Mercury is not the hottest planet (Venus is). Its lack of atmosphere means temperatures swing wildly: 430°C in daylight to -180°C at night. Mercury\'s surface is heavily cratered, resembling our Moon.</p>',
+     bestTime:'Look low on the horizon in twilight', visible: (m>=3&&m<=4)||(m>=9&&m<=10)},
+  ];
+  for (const p of planets) if (p.visible) cards.push({...p, image:null});
+  return cards;
+}
+
+function getMeteorShowers(date) {
+  const showers = [
+    {name:'Quadrantids', peak:[1,3], zhr:120, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'Up to 120 meteors per hour at peak — but the window is only a few hours, so timing is everything.',
+     detail:'<p>The Quadrantids radiate from the constellation Boötes and peak sharply for just 6 hours, making them easy to miss. They\'re debris from asteroid 2003 EH1, likely an extinct comet nucleus. Best in the pre-dawn hours from the northern hemisphere.</p>',
+     bestTime:'Pre-dawn, peak window only a few hours'},
+    {name:'Lyrids', peak:[4,22], zhr:20, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'Spring\'s reliable shower. Active for a week with bright fireballs possible.',
+     detail:'<p>The Lyrids are debris from Comet Thatcher, which takes 415 years to orbit the Sun. The shower radiates near Vega — one of the sky\'s brightest stars — and produces 10-20 meteors/hour typically, with rare outbursts reaching 100+.</p>',
+     bestTime:'After midnight, radiant in Lyra'},
+    {name:'Eta Aquariids', peak:[5,6], zhr:50, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'Debris from Halley\'s Comet — one of the fastest showers, leaving long glowing trains.',
+     detail:'<p>The Eta Aquariids are particles shed by Halley\'s Comet, which last passed Earth in 1986 and returns in 2061. The meteors slam into the atmosphere at 66 km/s — among the fastest — often leaving persistent glowing trails. Excellent from the southern hemisphere.</p>',
+     bestTime:'Pre-dawn, radiant rises in southeast'},
+    {name:'Perseids', peak:[8,12], zhr:100, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'The year\'s most popular shower — warm summer nights, up to 100 meteors per hour.',
+     detail:'<p>Perseids are debris from Comet Swift-Tuttle. The shower is beloved because warm August nights make lying outside comfortable, and the meteors are fast, frequent, and often bright. Radiant is in Perseus but meteors can appear anywhere. No equipment needed — just darkness and patience.</p>',
+     bestTime:'After midnight, best in pre-dawn hours'},
+    {name:'Draconids', peak:[10,8], zhr:10, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'Usually mild, but capable of surprise outbursts with thousands of meteors per hour.',
+     detail:'<p>The Draconids are unique: unlike most showers, they\'re best viewed in the early evening rather than pre-dawn because the radiant (in Draco) is highest then. The parent comet is 21P/Giacobini-Zinner. In 1933 and 1946 the shower produced storm-level rates of thousands per hour.</p>',
+     bestTime:'Early evening, radiant in Draco'},
+    {name:'Orionids', peak:[10,21], zhr:25, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'The second Halley\'s Comet shower of the year — fast, bright meteors with persistent trains.',
+     detail:'<p>Like the Eta Aquariids, the Orionids are debris from Halley\'s Comet, striking the atmosphere at 66 km/s. They radiate from near Orion\'s club and are active for nearly 2 weeks. Fireballs and persistent trains are common. Peak typically around October 21-22.</p>',
+     bestTime:'After midnight, radiant in Orion'},
+    {name:'Leonids', peak:[11,17], zhr:15, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'Famous for historic storms. Most years modest, but every 33 years it can produce thousands per hour.',
+     detail:'<p>Leonids come from Comet Tempel-Tuttle. In 1833, a storm of 100,000 meteors per hour terrified observers. In 1966, rates reached 40 per second. Those storms happen when Earth passes through a dense debris filament — most years it\'s a pleasant but moderate shower with bright, fast meteors.</p>',
+     bestTime:'Pre-dawn, radiant in Leo'},
+    {name:'Geminids', peak:[12,14], zhr:150, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'The best shower of the year by numbers — up to 150 multicolored meteors per hour.',
+     detail:'<p>Unusually, the Geminids come from an asteroid — 3200 Phaethon — not a comet. This makes them dense and numerous. The radiant rises early so viewing is good all night. Meteors are often colorful and the shower is reliable year after year. December cold is the only downside.</p>',
+     bestTime:'All night, peaks after midnight'},
+    {name:'Ursids', peak:[12,22], zhr:10, emoji:'✨', tag:'METEOR SHOWER',
+     teaser:'A quiet winter shower near the solstice — sometimes producing surprise outbursts.',
+     detail:'<p>The Ursids radiate from near Polaris (the North Star), meaning they\'re circumpolar — the radiant never sets for northern observers. Parent comet is 8P/Tuttle. The shower is usually modest but has surprised observers with outbursts in some years. A good excuse to bundle up and look up on the longest nights of the year.</p>',
+     bestTime:'All night, radiant near Polaris'},
+  ];
+
+  const m = date.getMonth()+1;
+  const d = date.getDate();
+  return showers.filter(s => {
+    const [sm, sd] = s.peak;
+    const doy1 = (m-1)*30.4 + d;
+    const doy2 = (sm-1)*30.4 + sd;
+    let diff = Math.abs(doy1-doy2);
+    if (diff > 180) diff = 365-diff;
+    return diff <= 14;
+  });
+}
+
+async function fetchAPOD() {
+  try {
+    const r = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${NASA_KEY}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (d.media_type !== 'image') return null;
+    return {
+      tag:'NASA · PICTURE OF THE DAY', title:d.title, emoji:'🔭',
+      teaser: d.explanation.substring(0,180).replace(/\s\S+$/,'')+'…',
+      detail:`<p>${d.explanation}</p>${d.copyright?`<p style="margin-top:1rem;font-size:0.85rem;color:var(--dim)">Image © ${d.copyright}</p>`:''}`,
+      image:d.url, bestTime:'NASA APOD — '+d.date
+    };
+  } catch(e){ return null; }
+}
+
+async function fetchNEO() {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const r = await fetch(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${today}&end_date=${today}&api_key=${NASA_KEY}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    const neos = d.near_earth_objects[today];
+    if (!neos?.length) return null;
+    const neo = neos.sort((a,b)=>
+      b.estimated_diameter.kilometers.estimated_diameter_max -
+      a.estimated_diameter.kilometers.estimated_diameter_max)[0];
+    const diam = neo.estimated_diameter.kilometers;
+    const ca = neo.close_approach_data[0];
+    const dist = parseFloat(ca.miss_distance.kilometers).toLocaleString();
+    const vel = parseFloat(ca.relative_velocity.kilometers_per_hour).toLocaleString();
+    const lunar = parseFloat(ca.miss_distance.lunar).toFixed(1);
+    const hazard = neo.is_potentially_hazardous_asteroid;
+    return {
+      tag: hazard?'⚠ POTENTIALLY HAZARDOUS ASTEROID':'NEAR-EARTH OBJECT',
+      title: neo.name.replace(/[()]/g,'').trim(),
+      emoji:'☄️',
+      teaser:`A space rock ${(diam.estimated_diameter_min*1000).toFixed(0)}–${(diam.estimated_diameter_max*1000).toFixed(0)} m wide passes Earth today at ${vel} km/h.`,
+      detail:`<p>Asteroid <strong>${neo.name}</strong> makes its closest approach to Earth today. It could be up to ${diam.estimated_diameter_max.toFixed(2)} km wide — ${hazard?'classified as potentially hazardous, though no impact is predicted':'posing no threat to Earth'}.</p><p>It passes at ${dist} km — that's ${lunar}× the Earth-Moon distance — at ${vel} km/h. These flybys are how scientists refine orbital models to track asteroids decades into the future.</p>`,
+      image:null, bestTime:`Closest approach: ${ca.close_approach_date_full}`
+    };
+  } catch(e){ return null; }
+}
+
+// ═══════════════════════════════════════════════════════
+// TRIVIA DECK — 60 cards
+// ═══════════════════════════════════════════════════════
+// Images: NASA public domain URLs (no key needed, served from images.nasa.gov / photojournal)
+const TRIVIA = [
+  // ── Solar System ──
+  {tag:'SOLAR SYSTEM', emoji:'☀️',
+   question:'How many Earths could fit inside the Sun?',
+   answer:'About 1.3 million Earths',
+   detail:'<p>The Sun\'s volume is so immense that roughly 1.3 million Earth-sized planets could fit inside it. Its diameter is 109 times wider than Earth\'s. Despite this, the Sun is considered a medium-sized star — some red giants could swallow our entire inner solar system.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg/480px-The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg'},
+
+  {tag:'SOLAR SYSTEM', emoji:'🪐',
+   question:'What are Saturn\'s rings made of?',
+   answer:'Billions of chunks of ice and rock',
+   detail:'<p>Saturn\'s rings consist of countless particles ranging from tiny ice grains to boulders the size of houses. They\'re remarkably thin — up to 282,000 km wide but only about 20 meters thick in places. Despite their appearance, if you compressed all the ring material into a ball, it would only be about 400 km across.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Saturn_during_Equinox.jpg/480px-Saturn_during_Equinox.jpg'},
+
+  {tag:'SOLAR SYSTEM', emoji:'🔴',
+   question:'What is the largest volcano in the solar system?',
+   answer:'Olympus Mons on Mars',
+   detail:'<p>Olympus Mons on Mars stands 21.9 km high — nearly 3× the height of Mount Everest — and spans 600 km at its base. It\'s so wide that if you stood at the summit, the edges would be beyond the horizon. It\'s a shield volcano formed by lava flows over billions of years, helped by Mars having no tectonic plates to move the crust away from the hotspot.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Mars_-_Olympus_Mons_and_Tharsis_Montes_-_Hope_Mission%2C_Orbit_12_%2852267961630%29.png/960px-Mars_-_Olympus_Mons_and_Tharsis_Montes_-_Hope_Mission%2C_Orbit_12_%2852267961630%29.png'},
+
+  {tag:'SOLAR SYSTEM', emoji:'💧',
+   question:'Which moon of Jupiter is most likely to harbor life?',
+   answer:'Europa',
+   detail:'<p>Europa has a global ocean of liquid water beneath its icy shell — potentially twice the volume of all Earth\'s oceans. Tidal heating from Jupiter\'s gravity keeps the water liquid. The ocean floor may have hydrothermal vents similar to deep-sea vents on Earth, where life thrives without sunlight. NASA\'s Europa Clipper mission launched in 2024 to study it.</p>',
+   image:'https://freesvg.org/img/Europa.png'},
+
+  {tag:'SOLAR SYSTEM', emoji:'🌪️',
+   question:'How long has Jupiter\'s Great Red Spot storm been raging?',
+   answer:'At least 350 years — possibly much longer',
+   detail:'<p>The Great Red Spot is an anticyclonic storm wider than Earth that has persisted for centuries. Astronomers first documented it in 1665, though it may be even older. It\'s been slowly shrinking over the past century — from about 40,000 km wide to around 15,000 km today. Scientists don\'t fully understand why it\'s lasted so long or why it\'s shrinking.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Jupiter_and_its_shrunken_Great_Red_Spot.jpg/480px-Jupiter_and_its_shrunken_Great_Red_Spot.jpg'},
+
+  {tag:'SOLAR SYSTEM', emoji:'☄️',
+   question:'What\'s the difference between a meteor, meteoroid, and meteorite?',
+   answer:'It depends on where it is!',
+   detail:'<p>A <strong>meteoroid</strong> is a rock in space. When it enters Earth\'s atmosphere and burns up, it becomes a <strong>meteor</strong> (a "shooting star"). If any piece survives and lands on the ground, that piece is called a <strong>meteorite</strong>. Comets are different — they\'re icy bodies that grow tails as they approach the Sun.</p>',
+   image:'https://freesvg.org/img/shooting_star.png'},
+
+  {tag:'SOLAR SYSTEM', emoji:'🌑',
+   question:'Why does the Moon always show the same face to Earth?',
+   answer:'Tidal locking — it rotates at the same rate it orbits',
+   detail:'<p>The Moon takes 27.3 days to orbit Earth and also 27.3 days to rotate once on its axis — a perfect match caused by billions of years of Earth\'s gravitational tidal forces slowing the Moon\'s spin. This is called tidal locking and is common among large moons. We\'ve only seen the far side in photos — no human has seen it directly from the lunar surface.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/480px-FullMoon2010.jpg'},
+
+  {tag:'SOLAR SYSTEM', emoji:'🌊',
+   question:'What causes Earth\'s ocean tides?',
+   answer:'Mostly the Moon\'s gravity, partly the Sun\'s',
+   detail:'<p>The Moon\'s gravity pulls on Earth\'s oceans, creating a bulge of water on the near side. A corresponding bulge forms on the far side due to inertia. As Earth rotates, coastlines pass through these bulges — creating two high tides per day. The Sun also influences tides; when the Sun, Moon, and Earth align (new/full moon), we get extra-large "spring tides."</p>',
+   image:'https://c.pxhere.com/images/4a/55/df4f6b3efe71c4a769ef722ed581-1637533.jpg!d'},
+
+  {tag:'SOLAR SYSTEM', emoji:'💨',
+   question:'What planet has the fastest winds in the solar system?',
+   answer:'Neptune — over 2,100 km/h',
+   detail:'<p>Neptune\'s winds reach 2,100 km/h (1,300 mph), faster than the speed of sound on Earth. This is paradoxical — Neptune receives 900× less sunlight than Earth, yet has the solar system\'s strongest winds. Scientists think internal heat from the planet\'s formation drives these extreme weather patterns, but the mechanism isn\'t fully understood.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Neptune_-_Voyager_2_%2829347980845%29_flatten_crop.jpg/480px-Neptune_-_Voyager_2_%2829347980845%29_flatten_crop.jpg'},
+
+  {tag:'SOLAR SYSTEM', emoji:'🔵',
+   question:'What makes Uranus unique among the planets?',
+   answer:'It rotates on its side — 98° axial tilt',
+   detail:'<p>Uranus spins almost perfectly on its side, with its axis tilted 98° from vertical. This means its poles face the Sun for half its 84-year orbit. Scientists believe a massive collision with an Earth-sized object billions of years ago knocked it over. Uranus also rotates in the opposite direction from most planets, making it technically rotating retrograde.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Uranus2.jpg/480px-Uranus2.jpg'},
+
+  // ── Stars & Deep Space ──
+  {tag:'STARS', emoji:'⭐',
+   question:'How far away is the nearest star to our Sun?',
+   answer:'Proxima Centauri — 4.24 light-years away',
+   detail:'<p>Proxima Centauri is a red dwarf about 4.24 light-years from Earth — roughly 40 trillion km. At the speed of our fastest spacecraft (Voyager 1, ~17 km/s), it would take about 74,000 years to reach it. Proxima has a planet in its habitable zone, Proxima b, though its habitability is uncertain due to intense stellar flares.</p><p>Proxima is part of the <strong>Alpha Centauri system</strong> — three stars bound together by gravity — in the constellation <strong>Centaurus</strong>. It\'s a southern hemisphere showpiece: from Australia or South Africa it rides high in the sky, but from the southern US it barely grazes the horizon on spring nights. Through a telescope it appears as a faint reddish dot, nothing like its famous neighbors. Young astronomers in the northern hemisphere: add it to your bucket list for a future trip south!</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/New_shot_of_Proxima_Centauri%2C_our_nearest_neighbour_%2810581847073%29.jpg/960px-New_shot_of_Proxima_Centauri%2C_our_nearest_neighbour_%2810581847073%29.jpg'},
+
+  {tag:'STARS', emoji:'💥',
+   question:'What happens when a massive star dies?',
+   answer:'It explodes as a supernova, leaving a neutron star or black hole',
+   detail:'<p>When a star more than 8× the Sun\'s mass exhausts its fuel, its core collapses in milliseconds — triggering a supernova explosion that briefly outshines entire galaxies. The core becomes either a neutron star (a city-sized sphere with the mass of the Sun) or, if massive enough, a black hole. The explosion scatters heavy elements — including the iron in your blood — across space.</p>',
+   image:'https://static.spektrum.de/fm/912/f2000x857/eso1032a.jpg'},
+
+  {tag:'STARS', emoji:'🌟',
+   question:'What is the brightest star in the night sky?',
+   answer:'Sirius — in the constellation Canis Major',
+   detail:'<p>Sirius shines at magnitude -1.46, nearly twice as bright as the next brightest star. It\'s a binary system about 8.6 light-years away. Sirius appears bright partly because it\'s close and partly because it\'s actually about 25× more luminous than the Sun. Ancient Egyptians used Sirius\'s annual appearance at dawn to predict the Nile\'s flooding.</p><p><strong>How to find it:</strong> Look for Orion\'s Belt — three stars in a perfectly straight row, impossible to miss on a winter night. Follow that line down and to the left and you\'ll slam right into Sirius. It\'s so bright it almost looks like it\'s twinkling colors. Sirius is nicknamed the <strong>Dog Star</strong> because it sits in Canis Major, the Great Dog, one of Orion\'s hunting dogs in mythology.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Starshine_in_Canis_Major.jpg/960px-Starshine_in_Canis_Major.jpg'},
+
+  {tag:'STARS', emoji:'🔴',
+   question:'What is Betelgeuse, and why do astronomers watch it closely?',
+   answer:'A red supergiant in Orion expected to explode as a supernova',
+   detail:'<p>Betelgeuse marks Orion\'s right shoulder and is one of the largest stars visible to the naked eye — if placed at our Sun, it would extend past Jupiter\'s orbit. It\'s a red supergiant nearing the end of its life. In 2019-2020 it dramatically dimmed (the "Great Dimming"), causing speculation about an imminent supernova. When it explodes, it will be visible in daylight. Could be tomorrow or 100,000 years from now.</p>',
+   image:'https://images.pexels.com/photos/29472839/pexels-photo-29472839.jpeg'},
+
+  {tag:'DEEP SPACE', emoji:'🌌',
+   question:'How many stars are in the Milky Way galaxy?',
+   answer:'Roughly 100–400 billion stars',
+   detail:'<p>Estimates range from 100 to 400 billion stars in our galaxy, with recent data suggesting perhaps 200-300 billion. Our Sun is about 26,000 light-years from the galactic center, in a minor spiral arm called the Orion Arm. The Milky Way itself is about 100,000 light-years across — and there are an estimated 2 trillion galaxies in the observable universe.</p>',
+   image:'https://cdn.printerval.com/unsafe/960x960/assets.printerval.com/2023/05/03/6451c601c21773.38592130.jpg'},
+
+  {tag:'DEEP SPACE', emoji:'🕳️',
+   question:'What is a black hole?',
+   answer:'A region of spacetime where gravity is so strong nothing can escape, not even light',
+   detail:'<p>Black holes form when massive stars collapse. Their gravity is so intense that the escape velocity exceeds the speed of light — making them invisible directly. We detect them by their effects: distorting light (gravitational lensing), swallowing gas that heats to billions of degrees and emits X-rays, and by the gravitational waves from black hole mergers. In 2019, the first direct image of a black hole was captured (M87*).</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Elliptical galaxy Messier 87 (M87) photographed by NASA\'s Spitzer Space Telescope. The faint jet of material spewing to the right was one of the first clues a supermassive black hole lived at its center — later confirmed as the first black hole ever directly imaged by the Event Horizon Telescope in 2019.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA23122/PIA23122~orig.jpg'},
+
+  {tag:'DEEP SPACE', emoji:'🌀',
+   question:'What is the Andromeda Galaxy, and what\'s its future?',
+   answer:'Our nearest major galactic neighbor — on a collision course with the Milky Way',
+   detail:'<p>Andromeda (M31) is about 2.5 million light-years away and visible to the naked eye as a faint smudge. It\'s larger than the Milky Way and contains about a trillion stars. In about 4.5 billion years, Andromeda and the Milky Way will collide and merge into a single elliptical galaxy. Individual stars are so far apart that stellar collisions will be rare, but the Sun may be flung into a different orbit.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Andromeda_Galaxy_560mm_FL.jpg/480px-Andromeda_Galaxy_560mm_FL.jpg'},
+
+  {tag:'DEEP SPACE', emoji:'💫',
+   question:'What is a nebula?',
+   answer:'A cloud of gas and dust in space — often a stellar nursery or stellar remnant',
+   detail:'<p>Nebulae are vast clouds of hydrogen, helium, and dust. Emission nebulae glow because nearby hot stars ionize the gas. Reflection nebulae scatter starlight. Planetary nebulae are shells of gas expelled by dying stars — our Sun will create one in about 5 billion years. Some nebulae are the birthplaces of new stars, where gravity collapses gas clumps until nuclear fusion ignites.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">Image: IC 434 Horsehead Nebula — one of the most recognized objects in the night sky, located in Orion about 1,500 light-years from Earth.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/IC_434_HorseHead_Nebula_from_the_Mount_Lemmon_SkyCenter_Schulman_Telescope_courtesy_Adam_Block.jpg/960px-IC_434_HorseHead_Nebula_from_the_Mount_Lemmon_SkyCenter_Schulman_Telescope_courtesy_Adam_Block.jpg'},
+
+  // ── Scale & Mind-benders ──
+  {tag:'SCALE', emoji:'📏',
+   question:'If the Sun were a basketball, how far away would Earth be?',
+   answer:'About 26 meters — and Earth would be the size of a peppercorn',
+   detail:'<p>Scale models of the solar system reveal how empty space really is. On this model, the basketball Sun sits here — Earth, a 2mm peppercorn, orbits 26 meters away. Mars is a grain of sand at 40m. Jupiter, a marble, is 135m away. Neptune, another peppercorn, is 790 meters distant. Proxima Centauri would be another basketball... 7,000 km away.</p>',
+   image:'https://www.pppl.gov/sites/g/files/toruqf286/files/styles/16x9_1440w_810h/public/2024-10/coronal_hole_ks.jpg'},
+
+  {tag:'SCALE', emoji:'💡',
+   question:'How long does it take light from the Sun to reach Earth?',
+   answer:'About 8 minutes and 20 seconds',
+   detail:'<p>Light travels 299,792 km per second — the fastest anything can move — and it still takes over 8 minutes to cross the 150 million km between the Sun and Earth. This means when you look at the Sun (safely!), you\'re seeing it as it was 8 minutes ago. Light from the Moon takes 1.3 seconds. From Neptune, light takes 4 hours. From the nearest star, 4.24 years.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">That golden light reaching these Emperor penguins in Antarctica left the Sun 8 minutes and 20 seconds ago — traveling 150 million km to get here.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Emperor-sunset2_hg.jpg/960px-Emperor-sunset2_hg.jpg'},
+
+  {tag:'SCALE · THE BIG QUESTION', emoji:'🌌',
+   question:'How old is the universe — and how many galaxies does it contain?',
+   answer:'Scientists say 13.8 billion years — but that number keeps changing. And so does the galaxy count.',
+   detail:`<p>The current scientific consensus says the universe began with the Big Bang about 13.8 billion years ago. But here's the thing about science — the estimates keep shifting as our tools improve.</p>
+<p><strong style="color:var(--gold)">Galaxy count — depends when you asked:</strong></p>
+<p>📡 <strong>1960s</strong> — A few billion galaxies estimated<br>
+📡 <strong>1980s</strong> — Hubble pushed that to ~200 billion<br>
+📡 <strong>2016</strong> — Revised to <em>2 trillion galaxies</em><br>
+📡 <strong>2026</strong> — James Webb keeps finding galaxies too old and too massive to fit the current model neatly</p>
+<p style="margin-top:0.8rem;border:1px solid var(--gold);border-radius:8px;padding:1rem;font-style:italic">Jax, you turned ten this year. When I was your age the universe was thought to be much smaller. I can't imagine how large our estimate and knowledge of our universe will have grown when you turn my age in 2066...<br><br>Happy 10th Birthday!<br><strong style="color:var(--gold)">Uncle Jayson</strong></p>`,
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/A_Dazzling_Hubble_Collection_of_Supernova_Host_Galaxies.jpg/960px-A_Dazzling_Hubble_Collection_of_Supernova_Host_Galaxies.jpg'},
+
+  {tag:'ALTERNATIVE COSMOLOGY · UNCLE JAYSON\'S THEORY', emoji:'🌀',
+   question:'Did the universe have a beginning — or has it always been here?',
+   answer:'Science says yes — but not everyone agrees. And the debate is heating up.',
+   detail:`<p>The Big Bang is the dominant model — but it has critics, and James Webb is giving them ammunition. Galaxies are turning up that are far too massive and too mature to have formed in the time the Big Bang allows. Something doesn't add up.</p>
+<p style="margin-top:0.8rem"><strong style="color:var(--gold)">An alternative view — everything orbits everything:</strong></p>
+<p>What if the universe has no beginning and no end? What if matter is constantly being recycled — crushed in black holes, forged in supernovas, redistributed across galaxies, and born again? No center. No edge. No moment of creation. Just an eternal, circular dance of matter and energy at every scale.</p>
+<p style="margin-top:0.8rem">Look around: electrons orbit nuclei. Moons orbit planets. Planets orbit stars. Stars orbit galaxies. Galaxies orbit each other in clusters. Everything orbits everything — all the way up and all the way down.</p>
+<p style="margin-top:0.8rem;font-size:0.9rem;color:var(--gold)">💡 The Big Bang became orthodoxy fast. But the history of science is full of ideas that were "settled" until they weren't. Copernicus. Galileo. Einstein. Keep asking questions. The universe rewards curiosity.</p>`,
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/A_Dazzling_Hubble_Collection_of_Supernova_Host_Galaxies.jpg/960px-A_Dazzling_Hubble_Collection_of_Supernova_Host_Galaxies.jpg'},
+
+  {tag:'SCALE', emoji:'⚡',
+   question:'How fast is the Earth moving through space right now?',
+   answer:'About 828,000 km/h — combining orbit, galactic, and universal motion',
+   detail:'<p>Earth orbits the Sun at ~107,000 km/h. The Sun orbits the Milky Way\'s center at ~792,000 km/h. The entire Milky Way moves toward the Virgo Cluster at ~612,000 km/h. Add these up (they\'re in different directions) and Earth\'s total speed through the universe is enormous. And yet the universe is so vast that it barely matters for reaching even our nearest neighbors.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Those two tiny dots in the darkness are Earth and our Moon — photographed from Saturn, 1.44 billion km away, by NASA\'s Cassini spacecraft on July 19, 2013. All of human history happened on the larger of those two dots.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Earth_and_Moon_from_Saturn_%2849800507266%29.png/960px-Earth_and_Moon_from_Saturn_%2849800507266%29.png'},
+
+  // ── Space Exploration ──
+  {tag:'SPACE EXPLORATION', emoji:'🚀',
+   question:'What was the first human-made object to leave the solar system?',
+   answer:'Voyager 1, launched in 1977 — now over 23 billion km from Earth',
+   detail:'<p>Voyager 1 launched September 5, 1977 and spent decades flying past Jupiter and Saturn before heading out into interstellar space. In 2012 — 35 years after launch — it officially crossed the heliopause, the boundary where the Sun\'s solar wind gives way to interstellar space. First human-made object ever to do so.</p><p>It still communicates with NASA today, though signals take over 22 hours to arrive at the speed of light. It carries a golden record containing sounds and images of Earth — music, greetings in 55 languages, and a map to find us — intended for any civilization that might find it drifting through the galaxy billions of years from now.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Engineers testing Voyager at NASA\'s Jet Propulsion Laboratory, November 18, 1976 — one year before launch.</p><p style="margin-top:0.8rem;font-size:0.9rem;color:var(--text);font-style:italic">🎓 Fun fact: Uncle Jayson took FORTRAN at the College of the Sequoias in the early 90s — and his professor worked on Voyager 1. The same programming language Dorothy Vaughan taught herself from a book in the 1960s helped send a spacecraft beyond the edge of the solar system. That\'s the thread of human curiosity, passing from person to person.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA21732/PIA21732~medium.jpg'},
+
+  {tag:'EXPLORATION', emoji:'🌙',
+   question:'When did humans first land on the Moon, and how many have walked on it?',
+   answer:'Apollo 11 in July 1969 — 12 humans total have walked on the Moon',
+   detail:'<p>Neil Armstrong and Buzz Aldrin landed on July 20, 1969, with Armstrong becoming the first human to walk on another world. Between 1969 and 1972, six Apollo missions landed successfully, with 12 astronauts walking on the lunar surface. All were American men. The Apollo 17 crew (December 1972) were the last humans to walk on the Moon — and to travel beyond low Earth orbit.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Aldrin_Apollo_11_original.jpg/360px-Aldrin_Apollo_11_original.jpg'},
+
+  {tag:'EXPLORATION', emoji:'🔭',
+   question:'What is the Hubble Space Telescope and why is it special?',
+   answer:'A space-based telescope that revolutionized astronomy by seeing without atmospheric distortion',
+   detail:'<p>Launched in 1990 by the Space Shuttle, Hubble orbits 547 km above Earth — above the blurring effects of the atmosphere. Its images have transformed our understanding of the universe, from measuring the Hubble constant to discovering that the universe\'s expansion is accelerating (dark energy). It\'s been serviced 5 times by astronauts. Its successor, the James Webb Space Telescope, launched in 2021 and sees further into the infrared spectrum.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/HST-SM4.jpeg/480px-HST-SM4.jpeg'},
+
+  {tag:'EXPLORATION', emoji:'🤖',
+   question:'How many rovers have successfully landed on Mars?',
+   answer:'Six — Sojourner, Spirit, Opportunity, Curiosity, Perseverance (all NASA), and Zhurong (China)',
+   detail:'<p>Mars exploration by rover began with NASA\'s Sojourner (1997). Spirit and Opportunity landed in 2004 — Opportunity lasted 15 years. Curiosity has been rolling since 2012 and is still active. Perseverance landed in 2021 and has been caching samples for a future return mission and operating the Ingenuity helicopter — the first powered aircraft on another planet. China\'s Zhurong operated in 2021-2022.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Curiosity\'s Dusty Selfie — Sol 2082, June 15, 2018. A Martian dust storm reduced sunlight and visibility at Gale Crater. Self-portraits are captured using Curiosity\'s Mars Hand Lens Imager (MAHLI).</p>',
+   image:'https://images-assets.nasa.gov/image/PIA22486/PIA22486~medium.jpg'},
+
+  {tag:'EXPLORATION', emoji:'🛸',
+   question:'How long does it take to travel to Mars?',
+   answer:'About 6-9 months, depending on planetary alignment',
+   detail:'<p>Mars and Earth are closest every 26 months (opposition), when travel time is minimized. The fastest theoretical transfer orbit (Hohmann transfer) takes about 259 days. NASA\'s Mars missions typically take 6-7 months. Because of this, missions are launched during specific windows. Astronauts going to Mars would face radiation exposure, muscle and bone loss, and psychological isolation — huge engineering challenges still being solved.</p><p style="margin-top:0.8rem">And the return trip? NASA\'s Mars Sample Return mission aims to bring Martian rock samples back to Earth — a round trip of years. The samples Perseverance is caching right now may be the first Mars material humans ever hold in their hands.</p>',
+   video:'https://images-assets.nasa.gov/video/Mars%20Sample%20Return%20Media%20Reel/Mars%20Sample%20Return%20Media%20Reel~orig.mp4'},
+
+  {tag:'INTERNATIONAL SPACE STATION', emoji:'🛸',
+   question:'What is the International Space Station, and how long has it been inhabited?',
+   answer:'A collaborative orbital laboratory — continuously occupied since November 2000',
+   detail:'<p>The ISS has been continuously inhabited for over 24 years, the longest human presence in space. It\'s a partnership between NASA, Roscosmos, ESA, JAXA, and CSA. The station is 109 meters wide — the size of a football field — and orbits at 420 km altitude, completing 16 orbits per day. Astronauts do hundreds of experiments in microgravity covering medicine, materials science, and biology.</p><p style="margin-top:0.8rem">One of the most human moments aboard: on August 10, 2015, astronauts Scott Kelly and Kjell Lindgren harvested red romaine lettuce they had grown from seed over 33 days — and ate it. The first crop ever grown and consumed in space. They described it as "awesome."</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Astronaut Scott Kelly tending the VEG-01B lettuce crop aboard the ISS, July 2015. The harvested leaves were partly eaten fresh and partly frozen for scientific analysis back on Earth.</p>',
+   video:'https://images-assets.nasa.gov/video/KSC-20150715-MH-ISS01_0004-ISS_Project_VEG-01B-3262103/KSC-20150715-MH-ISS01_0004-ISS_Project_VEG-01B-3262103~orig.mp4'},
+
+  // ── Astronomy Basics ──
+  {tag:'ASTRONOMY', emoji:'⚖️',
+   question:'What is dark matter?',
+   answer:'An invisible substance that makes up ~27% of the universe — we can\'t see it but can measure its gravity',
+   detail:'<p>Galaxies rotate in ways that can\'t be explained by visible matter alone — the outer edges spin too fast. Something invisible must provide extra gravity. We call it dark matter. It doesn\'t emit, absorb, or reflect light, making it impossible to see directly. Dark matter makes up about 27% of the universe\'s energy-mass content. Its nature — whether new particles, primordial black holes, or something else — remains one of physics\' biggest mysteries.</p>',
+   video:'https://images-assets.nasa.gov/video/307_ISS-Finding-the-Invisible/307_ISS-Finding-the-Invisible~orig.mp4'},
+
+  {tag:'SETI', emoji:'📡',
+   question:'Have we ever received a signal from intelligent life in outer space?',
+   answer:'Maybe. Once. For 72 seconds. In 1977. It\'s called the Wow! Signal.',
+   detail:'<p>On August 15, 1977, astronomer Jerry Ehman was reviewing data from Ohio State\'s "Big Ear" radio telescope when he spotted something extraordinary — a signal so strong and so perfectly matching what a transmission from space should look like that he circled it on the printout and wrote <em>"Wow!"</em> in red ink in the margin.</p><p style="margin-top:0.8rem">It lasted exactly 72 seconds — as long as Big Ear could track it. It came from the direction of Sagittarius. It has never been detected again despite decades of searching. To this day nobody knows what it was.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 The Allen Telescope Array, Hat Creek Observatory, California — 42 dishes scanning the sky for signals that shouldn\'t be there.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/ATA_composite_s.jpg/960px-ATA_composite_s.jpg'},
+
+  {tag:'ASTRONOMY', emoji:'🔄',
+   question:'What is a pulsar?',
+   answer:'A rapidly rotating neutron star that emits beams of radio waves like a cosmic lighthouse',
+   detail:'<p>When massive stars collapse into neutron stars, conservation of angular momentum spins them up to incredible speeds — some rotate hundreds of times per second. If the magnetic poles are misaligned with the rotation axis, beams of radiation sweep through space like lighthouse beams. If Earth is in the path, we detect regular radio pulses. Pulsars are so regular they rival atomic clocks in precision.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Astronomers using NASA\'s Fermi Gamma-ray Space Telescope and the NSF\'s Karl G. Jansky Very Large Array (VLA) found a pulsar hurtling through space at nearly 2.5 million miles per hour — so fast it could travel the distance between Earth and the Moon in just 6 minutes.</p>',
+   video:'https://images-assets.nasa.gov/video/GSFC_20190319_Fermi_m13156_Pulsar/GSFC_20190319_Fermi_m13156_Pulsar~orig.mp4'},
+
+  {tag:'ASTRONOMY', emoji:'🌙',
+   question:'Why does a solar eclipse happen, and how rare is it that it works out so perfectly?',
+   answer:'Remarkable cosmic coincidence — the Moon and Sun appear the same size in our sky',
+   detail:'<p>The Sun is 400× wider than the Moon, but also 400× farther away — making them appear exactly the same size from Earth. This extraordinary coincidence means our Moon can perfectly cover the Sun during a total solar eclipse, revealing the solar corona (outer atmosphere). No other planet has a moon that does this so precisely. This alignment won\'t last — the Moon drifts 3.8 cm farther from Earth each year, and in ~600 million years, total solar eclipses will no longer occur.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Time-lapse of the total solar eclipse on April 8, 2024 as seen from Mazatlán, Mexico — shot on a Blackmagic Pocket Cinema 6K Camera with a Canon 400mm lens and star tracker during NASA\'s live broadcast across North America.</p>',
+   video:'https://images-assets.nasa.gov/video/TIME%20WARP%20TOTAL%20SOLAR%20ECLIPSE%20TIMELAPSE_HD/TIME%20WARP%20TOTAL%20SOLAR%20ECLIPSE%20TIMELAPSE_HD~orig.mp4'},
+
+  // ── Our Solar System Details ──
+  {tag:'PLANETS', emoji:'💎',
+   question:'Which planet rains diamonds?',
+   answer:'Neptune and Uranus, according to scientific models',
+   detail:'<p>The intense heat and pressure deep within Neptune and Uranus may compress carbon atoms into diamonds, which then sink toward the core as "diamond rain." Laboratory experiments recreating these conditions have produced diamond precipitation. On Saturn and Jupiter, similar processes might occur but with carbon in different forms. It\'s one of the stranger predictions of planetary science — diamond rain on ice giants.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Neptune photographed by NASA\'s Voyager 2 on August 14, 1989. Bright wispy clouds are visible overlying the Great Dark Spot — a storm system the size of Earth. This contrast-enhanced color image revealed striking details as Voyager 2 made its closest approach.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA02210/PIA02210~orig.jpg'},
+
+  {tag:'MOONS', emoji:'🌕',
+   question:'Which has more moons — Jupiter or Saturn?',
+   answer:'Saturn — and it\'s not even close. 274 vs 95 as of 2025.',
+   detail:'<p>For a long time Jupiter led the moon count, but Saturn has pulled dramatically ahead. <strong style="color:var(--gold)">As of March 2025</strong>, Saturn has 274 confirmed moons after 128 new ones were officially recognized by the International Astronomical Union — almost twice as many as all other planets combined.</p><p style="margin-top:0.8rem">Jupiter has 95 moons, which now looks almost modest by comparison. Most of Saturn\'s new moons are tiny irregular objects just a few kilometers wide — likely fragments of larger moons shattered by ancient collisions.</p><p style="margin-top:0.8rem">The four largest Jupiter moons — the Galilean moons Io, Europa, Ganymede, and Callisto — are still planetary-sized worlds in their own right. Ganymede is larger than Mercury. But in sheer numbers? Saturn wins — and researchers think there may be even more waiting to be found.</p><p style="margin-top:0.8rem;font-size:0.9rem;color:var(--gold)">💡 A great example of how fast the numbers change — how many moons will Saturn have by 2066?</p>',
+   image:'https://images-assets.nasa.gov/image/PIA00349/PIA00349~orig.jpg'},
+
+  {tag:'MOONS', emoji:'🪐',
+   question:'Which moon in our solar system has lakes, rivers, and rain — but not of water?',
+   answer:'Titan, Saturn\'s largest moon',
+   detail:'<p>Titan is the only moon with a dense atmosphere and the only world besides Earth with stable surface liquids — though Titan\'s lakes and rivers are filled with liquid methane and ethane at -179°C. It has methane rain, methane rivers carving channels, and methane seas. The Cassini spacecraft mapped these features in detail. NASA\'s Dragonfly mission will send a helicopter to Titan in the 2030s.</p>',
+   video:'https://images-assets.nasa.gov/video/GSFC_20130930_Titan_m11339_Propylene/GSFC_20130930_Titan_m11339_Propylene~orig.mov'},
+
+  {tag:'MOONS', emoji:'🌋',
+   question:'Which is the most volcanically active body in the solar system?',
+   answer:'Io, a moon of Jupiter',
+   detail:'<p>Io has hundreds of active volcanoes — more than any other body in the solar system. Tidal forces from Jupiter and the other Galilean moons squeeze Io like a stress ball, generating enough internal heat to drive continuous eruptions. Some plumes shoot material 500 km into space. Io\'s surface is constantly reshaped, making it one of the youngest-looking surfaces in the solar system despite its ancient age.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Io photographed by NASA\'s Galileo spacecraft. The colorful surface — yellows, oranges, reds and blacks — comes from sulfur and sulfur dioxide deposits from constant volcanic activity. No other world in the solar system looks quite like it.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA01530/PIA01530~medium.jpg'},
+
+  // ── Light & Physics ──
+  {tag:'PHYSICS', emoji:'🔬',
+   question:'What is nuclear fusion and why does it power stars?',
+   answer:'Fusing hydrogen atoms into helium, releasing enormous energy — Einstein\'s E=mc²',
+   detail:'<p>In a star\'s core, extreme pressure and temperature (15 million°C in our Sun) forces hydrogen nuclei together to form helium. The resulting helium weighs slightly less than the four hydrogen nuclei — that missing mass converts to energy via E=mc². Even a tiny mass loss produces enormous energy. Our Sun converts 600 million tons of hydrogen into helium every second, releasing the energy that sustains all life on Earth.</p>',
+   video:'https://images-assets.nasa.gov/video/Will%20the%20Sun%20Ever%20Burn%20Out/Will%20the%20Sun%20Ever%20Burn%20Out~orig.mp4'},
+
+  {tag:'PHYSICS', emoji:'🌊',
+   question:'What are gravitational waves?',
+   answer:'Ripples in spacetime caused by accelerating masses — like two black holes merging',
+   detail:'<p>Einstein predicted in 1916 that accelerating masses would create ripples in the fabric of spacetime — gravitational waves. They were first directly detected in 2015 by LIGO when two black holes about 1.3 billion light-years away merged. The signal that reached Earth stretched and compressed space by less than 1/1000 the diameter of a proton. This discovery opened a completely new way of observing the universe.</p>',
+   video:'https://images-assets.nasa.gov/video/GSFC_20181108_FERMI_m13042_Luck4K/GSFC_20181108_FERMI_m13042_Luck4K~orig.mp4'},
+
+  // ── Fun & Surprising ──
+  {tag:'FUN FACTS', emoji:'👣',
+   question:'How many golf balls are on the Moon?',
+   answer:'Two — hit by astronaut Alan Shepard during Apollo 14',
+   detail:'<p>During Apollo 14 in 1971, astronaut Alan Shepard — a golf enthusiast — smuggled a modified 6-iron head onto the Moon. He hit two golf balls on the lunar surface, claiming one went "miles and miles" (actually about 40 meters, but in low gravity with no atmosphere it was still impressive). The balls are still there. Shepard was the only astronaut to play golf on the Moon.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 That same Alan Shepard — rescued by U.S. Marine helicopter on May 5, 1961, after becoming the first American in space. Ten years later he\'d be hitting golf balls on the Moon.</p>',
+   image:'https://images-assets.nasa.gov/image/S88-31377/S88-31377~orig.jpg'},
+
+  {tag:'FUN FACTS', emoji:'🎵',
+   question:'Does space have a sound?',
+   answer:'Not in the traditional sense — but NASA has converted space data into audio',
+   detail:'<p>Sound requires a medium to travel through, and space is nearly a perfect vacuum — so you can\'t hear anything there. However, plasma waves, radio emissions, and magnetic field data from NASA missions have been converted into audio files ("sonification"). The Voyager recordings of Jupiter\'s magnetosphere and the cosmic microwave background converted to sound are genuinely eerie and beautiful.</p><p style="margin-top:0.8rem">Radio telescopes like ALMA — the Atacama Large Millimeter Array in Chile — listen to the universe in wavelengths our ears can\'t detect, then scientists convert those signals into something we can experience. It\'s not sound exactly, but it\'s the universe speaking in a language we had to invent tools to hear.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 ALMA\'s 66 high-precision antennas on the Chajnantor Plateau in the Chilean Andes, 5,000 meters above sea level — with the Milky Way arching overhead.</p>',
+   image:'https://www.almaobservatory.org/wp-content/uploads/2015/08/ALMA_NRAO_padilla_11-una_primera_mirada-1-1.jpg'},
+
+  {tag:'FUN FACTS', emoji:'💧',
+   question:'What percentage of Earth\'s water was delivered by asteroids and comets?',
+   answer:'Possibly most of it — Earth formed too hot to retain its original water',
+   detail:'<p>Early Earth was molten and couldn\'t hold water on its surface. Most of our oceans may have been delivered during the Late Heavy Bombardment (about 4 billion years ago) when asteroids and comets pelted the inner solar system. Evidence comes from comparing the ratio of hydrogen isotopes in Earth\'s water with those in asteroids. Some comets match, some don\'t — the full story is still being unraveled.</p>',
+   image:'https://images-assets.nasa.gov/image/EPB_Comet-TsuchinchanATLAS-C2023A3/EPB_Comet-TsuchinchanATLAS-C2023A3~medium.jpg'},
+
+  {tag:'FUN FACTS', emoji:'🧲',
+   question:'What would happen if you fell into a black hole?',
+   answer:'"Spaghettification" — tidal forces stretch you into a thin stream of particles',
+   detail:'<p>Near a black hole\'s singularity, tidal forces — the difference in gravity between your head and feet — become extreme enough to stretch you into a thin strand of particles in a process called spaghettification. From your perspective (ignoring the painful physics), you\'d notice nothing special as you crossed the event horizon — but to an outside observer, you\'d appear to slow down and freeze at the horizon, fading away as your light becomes increasingly redshifted.</p>',
+   youtube:'1LYSfpKog4w'},
+
+  {tag:'FUN FACTS', emoji:'🪨',
+   question:'How old are the oldest rocks on Earth?',
+   answer:'About 4.0 billion years — but we have Moon rocks older than that',
+   detail:'<p>The oldest known Earth rocks are the Acasta Gneisses in Canada, about 4.0 billion years old. Earth is 4.54 billion years old, but plate tectonics and erosion have recycled most early crust. Moon rocks brought back by Apollo range up to 4.5 billion years — because the Moon lacks these geological processes. The oldest material in the solar system is found in meteorites: calcium-aluminum inclusions (CAIs) at 4.568 billion years old.</p><p style="margin-top:0.8rem"><strong style="color:var(--gold)">🪨 Arkansas geology fun fact:</strong> The rocks under Baxter County are primarily Ordovician-aged sedimentary rock — dolomite, sandstone, and chert — about 450–485 million years old. Not bad for your backyard. But the oldest exposed rock in Arkansas is a 1.025 billion-year-old metagabbro located near Little Rock, faulted into younger rock during the ancient Ouachita mountain-building event. A billion-year-old rock. In Arkansas.</p>',
+   image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Acasta_Gneiss_from_Canada.jpg/960px-Acasta_Gneiss_from_Canada.jpg'},
+
+  {tag:'FUN FACTS', emoji:'👁️',
+   question:'What is the farthest object visible to the naked eye?',
+   answer:'The Andromeda Galaxy — 2.5 million light-years away',
+   detail:'<p>On a clear, dark night away from city lights, you can see the Andromeda Galaxy as a faint fuzzy patch in the constellation Andromeda. The light reaching your eye tonight left that galaxy 2.5 million years ago — before humans existed. It\'s the most distant object most people can see without optical aid. In very dark skies, the Triangulum Galaxy (3 million light-years) is also sometimes visible.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA08787/PIA08787~orig.jpg'},
+
+  {tag:'TELESCOPES · HISTORY', emoji:'🔭',
+   question:'Who invented the telescope — and how did it change everything?',
+   answer:'Multiple inventors, but Galileo made it famous in 1609 by pointing it at the sky',
+   detail:`<p>The telescope wasn't invented by one person. Dutch spectacle makers like Hans Lippershey filed the first patent in 1608, but it was Galileo who in 1609 heard about the invention, built his own (20–30× magnification), and immediately pointed it skyward. What he saw shattered 2,000 years of assumed knowledge: mountains on the Moon, four moons orbiting Jupiter, phases of Venus, and sunspots.</p>
+<p style="margin-top:0.8rem">From Galileo's wooden tube to the Hubble Space Telescope orbiting at 547km, to the James Webb Space Telescope peering back to within 200 million years of the beginning of time — every generation pushed the limits of seeing a little further. Every one of those leaps started with a curious person who wanted to look closer.</p>
+`,
+   youtube:'eChiW3coNcY'},
+
+  {tag:'TELESCOPES', emoji:'🔭',
+   question:'What is the James Webb Space Telescope and what can it see that Hubble couldn\'t?',
+   answer:'The most powerful telescope ever built — it sees in infrared, peering further back in time',
+   detail:'<p>The James Webb Space Telescope launched December 2021 and operates at L2, 1.5 million km from Earth. Its 6.5m gold-plated mirror (vs Hubble\'s 2.4m) collects 6× more light. Webb observes primarily in infrared, which cuts through dust clouds and captures the redshifted light of the earliest galaxies. Its first images showed galaxies from just 300-400 million years after the Big Bang — the earliest glimpse of cosmic dawn ever achieved.</p><p style="margin-top:0.8rem;font-size:0.9rem;color:var(--gold)">📷 A rare view of the James Webb Space Telescope face-on, from the NASA Goddard cleanroom observation window.</p>',
+   image:'https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000350/GSFC_20171208_Archive_e000350~orig.jpg'},
+
+  {tag:'TELESCOPES', emoji:'📡',
+   question:'What did the Event Horizon Telescope capture in 2019?',
+   answer:'The first-ever direct image of a black hole — M87* in the Virgo cluster',
+   detail:'<p>The Event Horizon Telescope is a planet-spanning array of radio telescopes that act as one Earth-sized instrument. In 2019 it released the first image of a black hole — the supermassive M87*, 6.5 billion solar masses, in the M87 galaxy 55 million light-years away. In 2022, it imaged Sagittarius A* — the black hole at the center of our own Milky Way. Both images show the bright ring of hot gas around the dark shadow of the event horizon.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Galaxy M87 photographed by NASA\'s Spitzer Space Telescope. The faint jet spewing to the right was one of the first clues a supermassive black hole lived at its center — confirmed in 2019 when the Event Horizon Telescope captured its first direct image.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA23122/PIA23122~orig.jpg'},
+
+  {tag:'COMETS', emoji:'☄️',
+   question:'What is a comet — and how long ago was the last one visible to the naked eye?',
+   answer:'C/2023 A3 Tsuchinshan-ATLAS was visible in October 2024 — last seen 80,000 years ago',
+   detail:'<p>Comets are "dirty snowballs" of ice and rock from the outer solar system. As they approach the Sun, solar heat vaporizes ice releasing a glowing coma and tail that can stretch millions of kilometers. Most comets take thousands or millions of years to complete one orbit.</p><p style="margin-top:0.8rem">Comet Tsuchinshan-ATLAS (C/2023 A3) made its closest pass by Earth in October 2024 — its first appearance in documented human history. The last time it swept through the inner solar system, early humans were still living in the Stone Age, 80,000 years ago. It was visible to the naked eye between the star Arcturus and planet Venus through early November 2024.</p><p style="margin-top:1rem;font-size:0.9rem;color:var(--gold)">📷 Comet Tsuchinshan-ATLAS passing over Southeast Louisiana near New Orleans — home of NASA\'s Michoud Assembly Facility — on October 13, 2024.</p>',
+   image:'https://images-assets.nasa.gov/image/EPB_Comet-TsuchinchanATLAS-C2023A3/EPB_Comet-TsuchinchanATLAS-C2023A3~medium.jpg'},
+
+
+  {tag:'HISTORY', emoji:'📜',
+   question:'Who was the first person to prove Earth orbits the Sun, not the other way around?',
+   answer:'Nicolaus Copernicus proposed it in 1543; Galileo confirmed it — and paid dearly for it',
+   detail:'<p>Copernicus published his heliocentric model in 1543, the year he died. Galileo\'s telescope observations — Jupiter\'s moons, Venus\'s phases, sunspots — provided the evidence. Johannes Kepler mathematically described elliptical planetary orbits. Isaac Newton explained the gravitational force causing them. The shift from Earth-centered to Sun-centered universe took about a century and is called the Copernican Revolution — one of the most transformative shifts in human thought.</p><p style="margin-top:0.8rem">Galileo was tried by the Inquisition in 1633 and forced to recant his findings under threat of torture. He spent the rest of his life under house arrest. He was right. The Church formally acknowledged this in 1992 — 359 years later.</p><p style="margin-top:0.8rem;color:var(--gold);font-style:italic">Science doesn\'t care who\'s in charge. Truth wins eventually.</p>',
+   youtube:'fVDX75yEQ8M'},
+
+  {tag:'PALE BLUE DOT', emoji:'🌍',
+   question:'"You Are Here" — what is the Pale Blue Dot, and why did Carl Sagan call it that?',
+   answer:'Earth photographed from 6 billion km away by Voyager 1 in 1990',
+   detail:'<p><strong style="color:var(--gold)">The history:</strong> Voyager 1 launched in 1977 and by 1990 had completed its mission and was heading out of the solar system forever. Astronomer Carl Sagan convinced a reluctant NASA to turn the camera around one final time for a portrait of home. On February 14, 1990 — Valentine\'s Day — Voyager snapped 60 photos. Earth appeared as a tiny fraction of a single pixel. A pale blue dot.</p><p>The original 1990 image was grainy and streaked with scattered light. In 2020, NASA released this remastered version using modern processing — cleaner, crisper, but the same humbling truth: that\'s us.</p><p><strong style="color:var(--gold)">Carl Sagan (1934–1996)</strong> was an astronomer, author, and the greatest science communicator of the 20th century. He wrote about that image:</p><p style="border-left:2px solid var(--gold);padding-left:1rem;margin:1rem 0;font-style:italic;color:var(--text)">"Every king and peasant, every young couple in love, every mother and father, hopeful child, every saint and sinner in the history of our species lived there — on a mote of dust suspended in a sunbeam."</p><p>Every war ever fought. Every song ever sung. Every discovery ever made. Every moment of joy and grief in all of human history. Right there. That dot.</p><p style="margin-top:1rem;color:var(--gold);font-style:italic">What will you add to that dot\'s story? 🚀</p><p style="margin-top:0.8rem;font-size:0.85rem;color:var(--dim)">📷 Image: NASA/JPL-Caltech — Voyager 1, February 14, 1990. Remastered 2020.</p>',
+   image:'https://images-assets.nasa.gov/image/PIA23645/PIA23645~medium.jpg'},
+
+  {tag:'HISTORY', emoji:'🛸',
+   question:'What was the first satellite launched into space?',
+   answer:'Sputnik 1, launched by the Soviet Union on October 4, 1957',
+   detail:'<p>Sputnik 1 was a 58cm metal sphere that broadcast a radio beep detectable worldwide. Its launch shocked the United States and triggered the Space Race. It orbited for 3 months before burning up on re-entry. The beeping signal was monitored by amateur radio operators worldwide. Sputnik\'s launch directly led to NASA\'s creation in 1958 and the push to land on the Moon within a decade.</p>',
+   image:'https://images-assets.nasa.gov/image/S76-22361/S76-22361~orig.jpg'},
+];
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+async function init() {
+  const date = new Date();
+  document.getElementById('dateDisplay').textContent =
+    date.toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  const [apod, neo] = await Promise.all([fetchAPOD(), fetchNEO()]);
+
+  // Build live deck
+  const live = [];
+  if (apod) live.push(apod);
+
+  const moon = getMoonPhase(date);
+  live.push({
+    tag:'LUNAR PHASE', title:moon.name, emoji:moon.emoji,
+    teaser:moon.desc,
+    detail:`<p>${moon.desc}</p><p>The Moon is currently ${moon.phase.toFixed(1)} days into its 29.5-day cycle. Its phases result from our changing viewing angle as it orbits — the Moon is always half lit by the Sun. The best lunar detail in a telescope isn't at full moon but near the <em>terminator</em> (the shadow line), where craters and mountains cast dramatic shadows.</p>`,
+    bestTime:'Varies — check a moonrise/set app for your location', image:null
+  });
+
+  for (const p of getPlanetCards(date)) live.push({...p, title: p.name});
+  if (neo) live.push(neo);
+
+  // All meteor showers within 14 days
+  for (const ms of getMeteorShowers(date)) {
+    live.push({
+      tag:ms.tag, title:ms.name+' Meteor Shower', emoji:ms.emoji,
+      teaser:`${ms.name}: up to ${ms.zhr} meteors/hr at peak. ${ms.teaser}`,
+      detail:ms.detail,
+      bestTime:ms.bestTime, image:'https://freesvg.org/img/shooting_star.png'
+    });
+  }
+
+  live.push({
+    tag:'INTERNATIONAL SPACE STATION', title:'The ISS Flies Over', emoji:'🛸',
+    teaser:'The space station streaks across the sky like a fast, silent star — brighter than almost anything up there.',
+    detail:'<p>The ISS orbits every 92 minutes at 420 km altitude, traveling at 28,000 km/h. It\'s the third-brightest object in the sky after the Sun and Moon, reaching magnitude -5.9 at peak. It moves noticeably fast — crossing the sky in a few minutes.</p><p>Get exact flyover times for your location free at <strong>spotthestation.nasa.gov</strong> — NASA will even send you text alerts before a visible pass. No telescope needed, just clear skies and the right time.</p>',
+    bestTime:'spotthestation.nasa.gov for your exact location', image:null
+  });
+
+  state.live.cards = live;
+  state.trivia.cards = [...TRIVIA];
+
+  document.getElementById('status').style.display = 'none';
+  document.getElementById('tabs').style.display = 'flex';
+  document.getElementById('liveSection').classList.add('active');
+
+  addSwipe('liveCard', 'live');
+  addSwipe('triviaCard', 'trivia');
+
+  renderCard('live');
+  renderCard('trivia');
+}
+
+init();
+</script>
+</body>
+</html>
